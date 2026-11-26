@@ -4,8 +4,27 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
+_REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def _load_env_file(env_path: Path) -> dict[str, str]:
+    values: dict[str, str] = {}
+    if not env_path.is_file():
+        return values
+    for raw in env_path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        values[k.strip()] = v.strip().strip('"').strip("'")
+    return values
+
+
+_PROJECT_ENV = _load_env_file(_REPO_ROOT / ".env")
+
 try:
     from dotenv import load_dotenv
+    load_dotenv(_REPO_ROOT / ".env")
     load_dotenv(Path(__file__).parent / ".env")
 except ImportError:
     pass
@@ -63,7 +82,7 @@ class PipelineConfig:
         }
     )
     acc_threshold: float = 50.0
-    dataset_root: Path = Path(__file__).resolve().parent.parent / "dataset"
+    dataset_root: Path = Path(_PROJECT_ENV.get("DATA_DIR", _REPO_ROOT / "dataset"))
     datasets: list[dict] = field(
         default_factory=lambda: [
             {
@@ -78,7 +97,7 @@ class PipelineConfig:
             },
         ]
     )
-    output_dir: Path = Path(__file__).resolve().parent / "output"
+    output_dir: Path = Path(_PROJECT_ENV.get("OUTPUT_DIR", Path(__file__).resolve().parent / "output"))
 
     # LLM-based line selection configuration
     llm_model: str = "Qwen/Qwen3-32B"

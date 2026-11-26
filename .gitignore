@@ -14,8 +14,10 @@ frontend/.netlify/
 frontend/.wrangler/
 
 # -----------------------------
-# Python (evaluation)
+# Python (root & evaluation)
 # -----------------------------
+.venv
+.venv/
 evaluation/.venv/
 evaluation/__pycache__/
 *.pyc
