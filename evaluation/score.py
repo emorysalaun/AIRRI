@@ -39,7 +39,7 @@ def evaluate_text_pair(predicted: str, ground_truth: str, ignore_case: bool = Tr
 
     dist = levenshtein(gt_clean, pred_clean)
     accuracy = (1 - dist / len(gt_clean)) * 100
-    return max(0.0, accuracy)
+    return accuracy
 
 def evaluate_text_pair_wer(predicted: str, ground_truth: str, ignore_case: bool = True) -> float:
     pred_tokens = tokenize_words(predicted, ignore_case)
@@ -50,7 +50,7 @@ def evaluate_text_pair_wer(predicted: str, ground_truth: str, ignore_case: bool 
 
     dist = levenshtein(gt_tokens, pred_tokens)
     accuracy = (1 - dist / len(gt_tokens)) * 100
-    return max(0.0, accuracy)
+    return accuracy
 
 
 def evaluate_ocr_folder(results_dir, ground_truth, ignore_case: bool = True):
