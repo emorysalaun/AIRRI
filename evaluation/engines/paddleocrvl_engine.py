@@ -88,67 +88,6 @@ def extract_plain_text(result) -> str:
     return ""
 
 
-def _cuda_runtime_usable() -> bool:
-    """True only when this Paddle build can actually run on the installed GPU."""
-    try:
-        import paddle
-    except Exception:
-        return False
-
-    if not paddle.device.is_compiled_with_cuda():
-        return False
-
-    try:
-        if paddle.device.cuda.device_count() < 1:
-            return False
-        paddle.device.cuda.get_device_capability()
-    except Exception:
-        return False
-
-    return True
-
-
-def _install_safe_gpu_capability_probe() -> None:
-    """
-    PaddleOCR-VL asks for the GPU compute capability while building the
-    vision tower. That call raises when the NVIDIA driver is older than
-    Paddle's CUDA runtime, even if inference is going to run on CPU.
-    """
-    import sys
-
-    import paddlex.utils.env as env
-
-    original = env.get_gpu_compute_capability
-    if getattr(original, "_airri_safe", False):
-        return
-
-    def safe_get_gpu_compute_capability():
-        try:
-            return original()
-        except Exception:
-            return None
-
-    safe_get_gpu_compute_capability._airri_safe = True
-    env.get_gpu_compute_capability = safe_get_gpu_compute_capability
-
-    siglip = sys.modules.get(
-        "paddlex.inference.models.doc_vlm.modeling.paddleocr_vl._siglip"
-    )
-    if siglip is not None:
-        siglip.get_gpu_compute_capability = safe_get_gpu_compute_capability
-
-
-def _resolve_device(device: Optional[str]) -> str:
-    if device is not None:
-        return device
-
-    if _cuda_runtime_usable():
-        return "gpu:0"
-
-    print("  CUDA driver is older than Paddle's CUDA runtime. Using CPU.")
-    return "cpu"
-
-
 def run_paddleocrvl_folder(
     input_dir: Path | str,
     output_dir: Path | str,
@@ -167,14 +106,11 @@ def run_paddleocrvl_folder(
     output_dir = Path(output_dir)
     clear_txt_outputs(output_dir)
 
-    _install_safe_gpu_capability_probe()
-    device = _resolve_device(device)
-    print(f"  Using device: {device}")
-
     init_kwargs = {
         "format_block_content": False,
-        "device": device,
     }
+    if device is not None:
+        init_kwargs["device"] = device
     if pipeline_version is not None:
         init_kwargs["pipeline_version"] = pipeline_version
     if engine is not None:
